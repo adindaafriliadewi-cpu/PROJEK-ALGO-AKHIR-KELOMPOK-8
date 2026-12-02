@@ -134,7 +134,7 @@ def tampilkan_matriks_status():
         df_antrean = pd.DataFrame()
 
     print("\n" + "=" * 55)
-    print("REKAP MATRIKS ANTREAN (NESTED LOOP)".center(55))
+    print("REKAP MATRIKS ANTREAN".center(55))
     print("=" * 55)
 
     kategori_kendaraan = ["Mobil", "Motor"]
@@ -208,8 +208,6 @@ def tambah_antrean():
         ])
 
     id_antrean = f"A{len(df_antrean) + 1:03d}"
-    while id_antrean in df_antrean["ID_Antrean"].values:
-        id_antrean = f"A{int(id_antrean[1:]) + 1:03d}"
 
     data_baru = pd.DataFrame([{
         "ID_Antrean": id_antrean,
@@ -272,7 +270,7 @@ def update_status_antrean():
     print(f"[Berhasil] Status antrean {id_target} diperbarui menjadi '{df_antrean.iloc[idx]['Status']}'.")
 
 
-def proses_pembayaran(username_kasir):
+def proses_pembayaran():
     tampilkan_antrean_aktif()
 
     try:
@@ -325,7 +323,6 @@ def proses_pembayaran(username_kasir):
     print(f"NO PLAT  : {row_target['Plat_Nomor']}")
     print(f"NAMA     : {row_target['Nama']}")
     print(f"PAKET    : {row_target['Paket']}")
-    print(f"KASIR    : {username_kasir}")
     print("-" * 40)
     print(f"TOTAL    : Rp{harga:,}")
     print(f"BAYAR    : Rp{bayar:,}")
@@ -337,7 +334,7 @@ def proses_pembayaran(username_kasir):
         df_transaksi = pd.read_csv("transaksi.csv", dtype=str)
     except FileNotFoundError:
         df_transaksi = pd.DataFrame(columns=[
-            "ID_Transaksi", "Plat_Nomor", "Paket", "Total_Bayar", "Kasir"
+            "ID_Transaksi", "Plat_Nomor", "Paket", "Total_Bayar"
         ])
 
     id_trx = f"TRX{len(df_transaksi) + 1:04d}"
@@ -346,19 +343,16 @@ def proses_pembayaran(username_kasir):
         "ID_Transaksi": id_trx,
         "Plat_Nomor": row_target["Plat_Nomor"],
         "Paket": row_target["Paket"],
-        "Total_Bayar": str(harga),
-        "Kasir": username_kasir
+        "Total_Bayar": str(harga)
     }])
 
     df_transaksi = pd.concat([df_transaksi, data_trx], ignore_index=True)
     df_transaksi.to_csv("transaksi.csv", index=False)
 
-    df_antrean = df_antrean.drop(df_antrean.index[idx])
-    df_antrean.index = range(len(df_antrean))
+    df_antrean = df_antrean.drop(df_antrean.index[idx]).reset_index(drop=True)
     df_antrean.to_csv("antrean.csv", index=False)
 
-    print(f"[Berhasil] Transaksi {id_trx} berhasil disimpan oleh kasir '{username_kasir}'!")
-
+    print(f"[Berhasil] Transaksi {id_trx} berhasil disimpan!")
 
 def batal_antrean():
     tampilkan_antrean_aktif()
@@ -425,9 +419,10 @@ def menu_owner():
         print("\n==============================")
         print("        MENU PEMILIK          ")
         print("==============================")
-        print("1. Laporan Keuangan & Transaksi")
-        print("2. Kelola Tarif & Paket Cuci")
-        print("3. Analisis Paket Terlaris")
+        print("1. Kelola Akun Kasir")
+        print("2. Laporan Keuangan & Transaksi")
+        print("3. Kelola Tarif & Paket Cuci")
+        print("4. Analisis Paket Terlaris")
         print("0. Logout (Kembali ke Menu Awal)")
         print("==============================")
 
@@ -444,36 +439,107 @@ def menu_owner():
             break
         else:
             print("[Error] Pilihan tidak valid.")
+def kelola_akun_kasir():
+    while True:
+        print("\n--- KELOLA AKUN KASIR ---")
+        print("1. Tambah Akun Kasir")
+        print("2. Hapus Akun Kasir")
+        print("0. Kembali ke Menu Pemilik")
 
+        pilihan = input("Pilih menu (0-2): ").strip()
+
+        if pilihan == "1":
+            tambah_akun_kasir()
+        elif pilihan == "2":
+            hapus_akun_kasir()
+        elif pilihan == "0":
+            break
+        else:
+            print("[Error] Pilihan tidak valid.")
+
+
+def tambah_akun_kasir():
+    print("\n--- TAMBAH AKUN KASIR BARU ---")
+
+    try:
+        df_users = pd.read_csv("users.csv")
+    except FileNotFoundError:
+        df_users = pd.DataFrame([
+            {"username": "kasir", "password": "123", "role": "kasir"},
+            {"username": "owner", "password": "admin", "role": "owner"}
+        ])
+        df_users.to_csv("users.csv", index=False)
+
+    df_users["username"] = df_users["username"].astype(str).str.strip().str.lower()
+    df_users["password"] = df_users["password"].astype(str).str.strip()
+    df_users["role"] = df_users["role"].astype(str).str.strip().str.lower()
+
+    print("\nDaftar Kasir Saat Ini:")
+    daftar_kasir = df_users[df_users["role"] == "kasir"]
+    for nama_kasir in daftar_kasir["username"]:
+        print(f"- {nama_kasir}")
+
+    username_baru = input("\nUsername Kasir Baru : ").strip().lower()
+    password_baru = input("Password Kasir Baru : ").strip()
+
+    if username_baru == "" or password_baru == "":
+        print("[Error] Username dan password tidak boleh kosong!")
+        return
+
+    if " " in username_baru or "," in username_baru:
+        print("[Error] Username tidak boleh mengandung spasi atau koma!")
+        return
+
+    if username_baru in df_users["username"].values:
+        print("[Error] Username sudah dipakai, gunakan username lain!")
+        return
+
+    data_user_baru = pd.DataFrame([{
+        "username": username_baru,
+        "password": password_baru,
+        "role": "kasir"
+    }])
+
+    df_users = pd.concat([df_users, data_user_baru], ignore_index=True)
+    df_users.to_csv("users.csv", index=False)
+
+    print(f"[Berhasil] Akun kasir '{username_baru}' berhasil dibuat!")
 
 def tampil_laporan_keuangan():
     try:
         df_transaksi = pd.read_csv("transaksi.csv")
     except FileNotFoundError:
         df_transaksi = pd.DataFrame(columns=[
-            "ID_Transaksi", "Plat_Nomor", "Paket", "Total_Bayar"
+            "ID_Transaksi", "Plat_Nomor", "Paket", "Total_Bayar", "Kasir"
         ])
         df_transaksi.to_csv("transaksi.csv", index=False)
 
-    print("\n" + "=" * 60)
-    print("LAPORAN KEUANGAN & TRANSAKSI".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("LAPORAN KEUANGAN & TRANSAKSI".center(70))
+    print("=" * 70)
 
     if len(df_transaksi) == 0:
         print("Belum ada riwayat transaksi tersimpan.")
     else:
-        df_transaksi.index = range(1, len(df_transaksi) + 1)
-        print(df_transaksi.to_string())
+        if "Kasir" not in df_transaksi.columns:
+            df_transaksi["Kasir"] = "-"
 
-        total_pemasukan = sum(df_transaksi["Total_Bayar"].astype(int))
-        persentase_margin = 0.6
-        estimasi_keuntungan = int(total_pemasukan * persentase_margin)
+    df_transaksi.index = range(1, len(df_transaksi) + 1)
 
-        print("=" * 60)
-        print(f"Total Unit Selesai   : {len(df_transaksi)} kendaraan")
-        print(f"Total Pendapatan     : Rp{total_pemasukan:,}")
-        print(f"Estimasi Keuntungan  : Rp{estimasi_keuntungan:,}")
+    for i in range(1, len(df_transaksi) + 1):
+        if str(df_transaksi.loc[i, "Kasir"]) == "nan":
+            df_transaksi.loc[i, "Kasir"] = "-"
 
+    print(df_transaksi)
+
+    total_pemasukan = sum(df_transaksi["Total_Bayar"].astype(int))
+    persentase_margin = 0.6
+    estimasi_keuntungan = int(total_pemasukan * persentase_margin)
+
+    print("=" * 60)
+    print(f"Total Unit Selesai   : {len(df_transaksi)} kendaraan")
+    print(f"Total Pendapatan     : Rp{total_pemasukan:,}")
+    print(f"Estimasi Keuntungan  : Rp{estimasi_keuntungan:,}")
     print("=" * 60)
 
 
@@ -512,8 +578,14 @@ def kelola_layanan():
             print("=" * 55)
 
         elif pilihan == "2":
+            nomor_id = 1
 
-            id_p = f"P{len(df_layanan) + 1:02d}"
+            for id_lama in df_layanan["ID_PAKET"]:
+                nomor = int(id_lama[1:])
+
+                if nomor >= nomor_id:
+                    nomor_id = nomor + 1
+            id_p = f"P{nomor_id:02d}"
             
             nama_p = input("Nama Paket Baru    : ").strip()
 
@@ -585,6 +657,7 @@ def kelola_layanan():
 
             print(f"[Berhasil] Paket '{nama_del}' berhasil dihapus.")
 
+        # TAMBAHAN FITUR UBAH PAKET
         elif pilihan == "4":
             if len(df_layanan) == 0:
                 print("Belum ada paket layanan.")
@@ -624,6 +697,7 @@ def kelola_layanan():
             df_layanan.to_csv("layanan.csv", index=False)
 
             print("[Berhasil] Data paket berhasil diperbarui!")
+        # AKHIR TAMBAHAN FITUR UBAH PAKET
 
         elif pilihan == "0":
             break
