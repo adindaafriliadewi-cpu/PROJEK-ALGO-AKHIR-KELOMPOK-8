@@ -209,7 +209,7 @@ def tambah_antrean():
 
     id_antrean = f"A{len(df_antrean) + 1:03d}"
     while id_antrean in df_antrean["ID_Antrean"].values:
-        id_antrean = f"A{int(df_antrean) + 1:03d}"
+        id_antrean = f"A{int(id_antrean[1:]) + 1:03d}"
 
     data_baru = pd.DataFrame([{
         "ID_Antrean": id_antrean,
@@ -272,7 +272,7 @@ def update_status_antrean():
     print(f"[Berhasil] Status antrean {id_target} diperbarui menjadi '{df_antrean.iloc[idx]['Status']}'.")
 
 
-def proses_pembayaran():
+def proses_pembayaran(username_kasir):
     tampilkan_antrean_aktif()
 
     try:
@@ -325,6 +325,7 @@ def proses_pembayaran():
     print(f"NO PLAT  : {row_target['Plat_Nomor']}")
     print(f"NAMA     : {row_target['Nama']}")
     print(f"PAKET    : {row_target['Paket']}")
+    print(f"KASIR    : {username_kasir}")
     print("-" * 40)
     print(f"TOTAL    : Rp{harga:,}")
     print(f"BAYAR    : Rp{bayar:,}")
@@ -336,7 +337,7 @@ def proses_pembayaran():
         df_transaksi = pd.read_csv("transaksi.csv", dtype=str)
     except FileNotFoundError:
         df_transaksi = pd.DataFrame(columns=[
-            "ID_Transaksi", "Plat_Nomor", "Paket", "Total_Bayar"
+            "ID_Transaksi", "Plat_Nomor", "Paket", "Total_Bayar", "Kasir"
         ])
 
     id_trx = f"TRX{len(df_transaksi) + 1:04d}"
@@ -345,16 +346,19 @@ def proses_pembayaran():
         "ID_Transaksi": id_trx,
         "Plat_Nomor": row_target["Plat_Nomor"],
         "Paket": row_target["Paket"],
-        "Total_Bayar": str(harga)
+        "Total_Bayar": str(harga),
+        "Kasir": username_kasir
     }])
 
     df_transaksi = pd.concat([df_transaksi, data_trx], ignore_index=True)
     df_transaksi.to_csv("transaksi.csv", index=False)
 
-    df_antrean = df_antrean.drop(df_antrean.index[idx]).reset_index(drop=True)
+    df_antrean = df_antrean.drop(df_antrean.index[idx])
+    df_antrean.index = range(len(df_antrean))
     df_antrean.to_csv("antrean.csv", index=False)
 
-    print(f"[Berhasil] Transaksi {id_trx} berhasil disimpan!")
+    print(f"[Berhasil] Transaksi {id_trx} berhasil disimpan oleh kasir '{username_kasir}'!")
+
 
 def batal_antrean():
     tampilkan_antrean_aktif()
