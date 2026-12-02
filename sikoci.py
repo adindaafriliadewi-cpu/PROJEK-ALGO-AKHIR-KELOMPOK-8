@@ -34,6 +34,7 @@ def login_sistem(role_target):
         ])
         df_users.to_csv("users.csv", index=False)
 
+    df_users["username"] = df_users["username"].astype(str).str.strip().str.lower()
     df_users["password"] = df_users["password"].astype(str).str.strip().str.lower()
     df_users["role"] = df_users["role"].astype(str).str.strip().str.lower()
 
@@ -45,30 +46,36 @@ def login_sistem(role_target):
 
     
     while True:
+        username = input("Masukkan Username : ").strip().lower()
+
+        if username == "0":
+            return
+        
         password = input("Masukkan Password : ").strip().lower()
 
-        matched = df_users[
+        matched = df_users[(df_users["username"] == username) &
             (df_users["password"] == password) &
             (df_users["role"] == role_target)
         ]
         if len(matched) > 0:
             if role_target == "kasir":
-                print("\n[Login Berhasil] Selamat datang, Kasir!")
+                print(f"\n[Login Berhasil] Selamat datang, Kasir {username}!")
                 menu_kasir()
             elif role_target == "owner":
-                print("\n[Login Berhasil] Selamat datang, Pemilik!")
+                print(f"\n[Login Berhasil] Selamat datang, Pemilik {username}!")
                 menu_owner()
 
             break
         else:
-            print(f"\n[Error] Password salah untuk akses {label_role}!")
-            print("Silakan masukkan password kembali.")
+            print(f"\n[Error] Username atau Password salah untuk akses {label_role}!")
+            print("Silakan masukkan username dan password kembali.")
 
    
 def menu_kasir():
     while True:
         print("\n==============================")
         print("         MENU KASIR           ")
+        print(f"  Login sebagai: {username_kasir}".ljust(30))
         print("==============================")
         print("1. Lihat Antrean Aktif")
         print("2. Rekap Matriks Status")
@@ -76,7 +83,7 @@ def menu_kasir():
         print("4. Update Status Antrean")
         print("5. Proses Pembayaran & Struk")
         print("6. Batalkan Antrean")
-        print("7. Cari Antrean Berdasarkan Plat Nomor")
+        print("7. Cari Antrean")
         print("0. Logout (Kembali ke Menu Awal)")
         print("==============================")
 
@@ -134,7 +141,7 @@ def tampilkan_matriks_status():
         df_antrean = pd.DataFrame()
 
     print("\n" + "=" * 55)
-    print("REKAP MATRIKS ANTREAN".center(55))
+    print("REKAP MATRIKS STATUS".center(55))
     print("=" * 55)
 
     kategori_kendaraan = ["Mobil", "Motor"]
@@ -504,6 +511,58 @@ def tambah_akun_kasir():
     df_users.to_csv("users.csv", index=False)
 
     print(f"[Berhasil] Akun kasir '{username_baru}' berhasil dibuat!")
+
+
+def hapus_akun_kasir():
+    print("\n--- HAPUS AKUN KASIR ---")
+
+    try:
+        df_users = pd.read_csv("users.csv")
+    except FileNotFoundError:
+        print("Belum ada data akun.")
+        return
+
+    df_users["username"] = df_users["username"].astype(str).str.strip().str.lower()
+    df_users["password"] = df_users["password"].astype(str).str.strip()
+    df_users["role"] = df_users["role"].astype(str).str.strip().str.lower()
+
+    daftar_kasir = df_users[df_users["role"] == "kasir"]
+
+    if len(daftar_kasir) == 0:
+        print("Belum ada akun kasir.")
+        return
+
+    print("\nDaftar Akun Kasir:")
+    nomor = 1
+    for nama_kasir in daftar_kasir["username"]:
+        print(f"{nomor}. {nama_kasir}")
+        nomor = nomor + 1
+
+    pilihan_input = input("Pilih nomor akun kasir yang akan dihapus: ").strip()
+
+    if not pilihan_input.isdigit():
+        print("[Error] Input harus berupa angka!")
+        return
+
+    idx = int(pilihan_input) - 1
+
+    if idx < 0 or idx >= len(daftar_kasir):
+        print("[Error] Nomor akun tidak valid!")
+        return
+
+    username_hapus = daftar_kasir.iloc[idx]["username"]
+
+    konfirmasi = input(f"Yakin hapus akun '{username_hapus}'? (y/n): ").strip().lower()
+
+    if konfirmasi != "y":
+        print("[Batal] Akun tidak jadi dihapus.")
+        return
+
+    df_users = df_users.drop(daftar_kasir.index[idx])
+    df_users.index = range(len(df_users))
+    df_users.to_csv("users.csv", index=False)
+
+    print(f"[Berhasil] Akun kasir '{username_hapus}' berhasil dihapus.")
 
 def tampil_laporan_keuangan():
     try:
