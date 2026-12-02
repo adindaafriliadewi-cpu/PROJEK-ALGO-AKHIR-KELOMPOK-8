@@ -60,7 +60,7 @@ def login_sistem(role_target):
         if len(matched) > 0:
             if role_target == "kasir":
                 print(f"\n[Login Berhasil] Selamat datang, Kasir {username}!")
-                menu_kasir()
+                menu_kasir(username)
             elif role_target == "owner":
                 print(f"\n[Login Berhasil] Selamat datang, Pemilik {username}!")
                 menu_owner()
@@ -71,7 +71,7 @@ def login_sistem(role_target):
             print("Silakan masukkan username dan password kembali.")
 
    
-def menu_kasir():
+def menu_kasir(username_kasir):
     while True:
         print("\n==============================")
         print("         MENU KASIR           ")
@@ -98,7 +98,7 @@ def menu_kasir():
         elif pilihan == "4":
             update_status_antrean()
         elif pilihan == "5":
-            proses_pembayaran()
+            proses_pembayaran(username_kasir)
         elif pilihan == "6":
             batal_antrean()
         elif pilihan == "7":
@@ -277,7 +277,7 @@ def update_status_antrean():
     print(f"[Berhasil] Status antrean {id_target} diperbarui menjadi '{df_antrean.iloc[idx]['Status']}'.")
 
 
-def proses_pembayaran():
+def proses_pembayaran(username_kasir):
     tampilkan_antrean_aktif()
 
     try:
@@ -341,7 +341,7 @@ def proses_pembayaran():
         df_transaksi = pd.read_csv("transaksi.csv", dtype=str)
     except FileNotFoundError:
         df_transaksi = pd.DataFrame(columns=[
-            "ID_Transaksi", "Plat_Nomor", "Paket", "Total_Bayar"
+            "ID_Transaksi", "Plat_Nomor", "Paket", "Total_Bayar", "Kasir"
         ])
 
     id_trx = f"TRX{len(df_transaksi) + 1:04d}"
@@ -350,7 +350,8 @@ def proses_pembayaran():
         "ID_Transaksi": id_trx,
         "Plat_Nomor": row_target["Plat_Nomor"],
         "Paket": row_target["Paket"],
-        "Total_Bayar": str(harga)
+        "Total_Bayar": str(harga),
+        "Kasir": username_kasir
     }])
 
     df_transaksi = pd.concat([df_transaksi, data_trx], ignore_index=True)
@@ -420,7 +421,6 @@ def cari_antrean():
     else:
         print("\nAntrean dengan nomor plat tersebut tidak ditemukan.")
 
-
 def menu_owner():
     while True:
         print("\n==============================")
@@ -433,19 +433,22 @@ def menu_owner():
         print("0. Logout (Kembali ke Menu Awal)")
         print("==============================")
 
-        pilihan = input("Pilih menu (0-3): ").strip()
+        pilihan = input("Pilih menu (0-4): ").strip()
 
         if pilihan == "1":
-            tampil_laporan_keuangan()
+            kelola_akun_kasir()
         elif pilihan == "2":
-            kelola_layanan()
+            tampil_laporan_keuangan()
         elif pilihan == "3":
+            kelola_layanan()
+        elif pilihan == "4":
             analisis_paket_terlaris()
         elif pilihan == "0":
             print("\n[Logout] Berhasil keluar dari akun Pemilik.")
             break
         else:
             print("[Error] Pilihan tidak valid.")
+
 def kelola_akun_kasir():
     while True:
         print("\n--- KELOLA AKUN KASIR ---")
@@ -463,7 +466,6 @@ def kelola_akun_kasir():
             break
         else:
             print("[Error] Pilihan tidak valid.")
-
 
 def tambah_akun_kasir():
     print("\n--- TAMBAH AKUN KASIR BARU ---")
@@ -511,7 +513,6 @@ def tambah_akun_kasir():
     df_users.to_csv("users.csv", index=False)
 
     print(f"[Berhasil] Akun kasir '{username_baru}' berhasil dibuat!")
-
 
 def hapus_akun_kasir():
     print("\n--- HAPUS AKUN KASIR ---")
@@ -596,11 +597,10 @@ def tampil_laporan_keuangan():
     estimasi_keuntungan = int(total_pemasukan * persentase_margin)
 
     print("=" * 60)
-    print(f"Total Unit Selesai   : {len(df_transaksi)} kendaraan")
+    print(f"Total Transaksi      : {len(df_transaksi)} transaksi")
     print(f"Total Pendapatan     : Rp{total_pemasukan:,}")
     print(f"Estimasi Keuntungan  : Rp{estimasi_keuntungan:,}")
     print("=" * 60)
-
 
 def kelola_layanan():
     while True:
@@ -637,16 +637,21 @@ def kelola_layanan():
             print("=" * 55)
 
         elif pilihan == "2":
-            nomor_id = 1
+            nomor_id = 0
 
-            for id_lama in df_layanan["ID_PAKET"]:
-                nomor = int(id_lama[1:])
+            for id_lama in df_layanan["ID_Paket"]:
+                angka = int(id_lama[1:])
 
-                if nomor >= nomor_id:
-                    nomor_id = nomor + 1
-            id_p = f"P{nomor_id:02d}"
+                if angka > nomor_id:
+                    nomor_id = angka
+
+            id_p = f"P{nomor_id + 1:02d}"
             
             nama_p = input("Nama Paket Baru    : ").strip()
+
+            if nama_p == "":
+                print("[Error] Nama paket tidak boleh kosong!")
+                continue
 
             print("Pilih Jenis Kendaraan:")
             print("1. Motor")
@@ -666,6 +671,10 @@ def kelola_layanan():
 
             if not harga_input.isdigit():
                 print("[Error] Harga harus berupa angka!")
+                continue
+
+            if int(harga_input) <= 0:
+                print("[Error] Harga harus lebih dari nol!")
                 continue
 
             harga_p = int(harga_input)
@@ -716,7 +725,6 @@ def kelola_layanan():
 
             print(f"[Berhasil] Paket '{nama_del}' berhasil dihapus.")
 
-        # TAMBAHAN FITUR UBAH PAKET
         elif pilihan == "4":
             if len(df_layanan) == 0:
                 print("Belum ada paket layanan.")
@@ -746,6 +754,9 @@ def kelola_layanan():
             if harga_baru != "" and not harga_baru.isdigit():
                 print("[Error] Harga harus berupa angka!")
                 continue
+            if harga_baru != "" and int(harga_baru) <= 0:
+                print("[Error] Harga harus lebih dari nol!")
+                continue
 
             if nama_baru != "":
                 df_layanan.at[idx, "Nama_Paket"] = nama_baru
@@ -756,7 +767,7 @@ def kelola_layanan():
             df_layanan.to_csv("layanan.csv", index=False)
 
             print("[Berhasil] Data paket berhasil diperbarui!")
-        # AKHIR TAMBAHAN FITUR UBAH PAKET
+        
 
         elif pilihan == "0":
             break
