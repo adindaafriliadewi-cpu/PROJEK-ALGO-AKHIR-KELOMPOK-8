@@ -774,7 +774,6 @@ def kelola_layanan():
         else:
             print("[Error] Pilihan tidak valid.")
 
-
 def analisis_paket_terlaris():
     try:
         df_transaksi = pd.read_csv("transaksi.csv")
@@ -789,7 +788,7 @@ def analisis_paket_terlaris():
 
     jumlah_paket = {}
 
-   
+
     for paket in df_transaksi["Paket"]:
     
         if paket in jumlah_paket:
@@ -797,13 +796,11 @@ def analisis_paket_terlaris():
         else:
             jumlah_paket[paket] = 1
 
-    
     daftar_paket = []
     for paket in jumlah_paket:
         data = [paket, jumlah_paket[paket]]
         daftar_paket.append(data)
 
-    
     for i in range(len(daftar_paket)):
         for j in range(i + 1, len(daftar_paket)):
             if daftar_paket[j][1] > daftar_paket[i][1]:
